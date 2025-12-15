@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Performance Analytics Dashboard - LOL Insights</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a1428 0%, #1c2a48 100%);
+            color: #f0e6d2;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(200, 155, 60, 0.1);
+            border-radius: 10px;
+            border: 2px solid #c89b3c;
+        }
+
+        h1 {
+            color: #c89b3c;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .subtitle {
+            color: #a09b8c;
+            font-size: 1.1em;
+        }
+
+        .input-section {
+            background: rgba(16, 29, 45, 0.8);
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            border: 1px solid #1e3a5f;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            min-width: 200px;
+            padding: 12px;
+            background: #0a1428;
+            border: 2px solid #1e3a5f;
+            border-radius: 5px;
+            color: #f0e6d2;
+            font-size: 16px;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #c89b3c;
+        }
+
+        button {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #c89b3c 0%, #b8860b 100%);
+            border: none;
+            border-radius: 5px;
+            color: #0a1428;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(200, 155, 60, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .export-btn {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #5b9bd5 0%, #4472c4 100%);
+            border: none;
+            border-radius: 5px;
+            color: #fff;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .export-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(91, 155, 213, 0.4);
+        }
+
+        .export-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 18px;
+            color: #c89b3c;
+        }
+
+        .spinner {
+            border: 4px solid rgba(200, 155, 60, 0.1);
+            border-top: 4px solid #c89b3c;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: rgba(220, 53, 69, 0.2);
+            border: 2px solid #dc3545;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            color: #ff6b6b;
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(16, 29, 45, 0.9);
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #1e3a5f;
+            text-align: center;
+        }
+
+        .stat-card h3 {
+            color: #c89b3c;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #f0e6d2;
+        }
+
+        .stat-label {
+            color: #a09b8c;
+            font-size: 0.8em;
+            margin-top: 5px;
+        }
+
+        .chart-container {
+            background: rgba(16, 29, 45, 0.9);
+            padding: 25px;
+            border-radius: 10px;
+            border: 2px solid #1e3a5f;
+            margin-bottom: 30px;
+        }
+
+        .chart-title {
+            color: #c89b3c;
+            font-size: 1.3em;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 400px;
+        }
+
+        .role-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .role-card {
+            background: rgba(16, 29, 45, 0.9);
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #1e3a5f;
+        }
+
+        .role-card h4 {
+            color: #c89b3c;
+            margin-bottom: 10px;
+        }
+
+        .role-stat {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+            font-size: 0.9em;
+        }
+
+        .role-stat-label {
+            color: #a09b8c;
+        }
+
+        .role-stat-value {
+            color: #f0e6d2;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Performance Analytics Dashboard</h1>
+            <p class="subtitle">Track your performance trends with advanced analytics</p>
+        </header>
+
+        <div class="input-section">
+            <div class="input-group">
+                <input type="text" id="summonerName" placeholder="Summoner Name" value="">
+                <input type="text" id="tag" placeholder="Tag (e.g., NA1)" value="">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="rankedOnly" checked>
+                    <label for="rankedOnly">Ranked Only</label>
+                </div>
+                <button onclick="loadAnalytics()" id="analyzeBtn">Analyze Performance</button>
+            </div>
+            <div class="export-buttons" id="exportButtons" style="display: none;">
+                <button class="export-btn" onclick="exportCSV()" id="exportCsvBtn">
+                    📊 Export to CSV (Excel)
+                </button>
+                <button class="export-btn" onclick="exportJSON()" id="exportJsonBtn">
+                    📁 Export to JSON (Tableau)
+                </button>
+            </div>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000';
+        let charts = {};
+        let currentSummoner = { name: '', tag: '', rankedOnly: false };
+
+        async function loadAnalytics() {
+            const summoner = document.getElementById('summonerName').value.trim();
+            const tag = document.getElementById('tag').value.trim();
+            const rankedOnly = document.getElementById('rankedOnly').checked;
+            const resultsDiv = document.getElementById('results');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+
+            if (!summoner || !tag) {
+                resultsDiv.innerHTML = '<div class="error">Please enter both summoner name and tag</div>';
+                return;
+            }
+
+            // Destroy existing charts
+            Object.values(charts).forEach(chart => chart.destroy());
+            charts = {};
+
+            resultsDiv.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <div>Analyzing ${summoner}#${tag}...</div>
+                    <div style="font-size: 14px; margin-top: 10px; color: #a09b8c;">
+                        ${rankedOnly ? 'Ranked Solo/Duo Only' : 'All Game Modes'}
+                    </div>
+                </div>`;
+
+            analyzeBtn.disabled = true;
+
+            try {
+                const startTime = Date.now();
+                const response = await fetch(`${API_BASE}/api/user/performance-trends`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        summoner_name: summoner, 
+                        tag: tag,
+                        ranked_only: rankedOnly
+                    })
+                });
+
+                const data = await response.json();
+                const elapsed = ((Date.now() - startTime) / 1000).toFixed(2);
+
+                if (data.error) {
+                    resultsDiv.innerHTML = `<div class="error">❌ Error: ${data.error}</div>`;
+                    document.getElementById('exportButtons').style.display = 'none';
+                    return;
+                }
+
+                // Store current summoner info for exports
+                currentSummoner = { name: summoner, tag: tag, rankedOnly: rankedOnly };
+                document.getElementById('exportButtons').style.display = 'flex';
+
+                displayAnalytics(data, summoner, tag, elapsed);
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error">❌ Error: ${error.message}<br><small>Make sure the API server is running!</small></div>`;
+                document.getElementById('exportButtons').style.display = 'none';
+            } finally {
+                analyzeBtn.disabled = false;
+            }
+        }
+
+        function displayAnalytics(data, summoner, tag, elapsed) {
+            const resultsDiv = document.getElementById('results');
+            const { timeline, summary, role_performance, statistical_analysis } = data;
+            const stats = statistical_analysis || {};
+
+            let html = `
+                <div class="summary-cards">
+                    <div class="stat-card">
+                        <h3>Total Games</h3>
+                        <div class="stat-value">${summary.total_games}</div>
+                        <div class="stat-label">Analyzed</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Overall Winrate</h3>
+                        <div class="stat-value" style="color: ${getWinrateColor(summary.overall_winrate)}">${summary.overall_winrate}%</div>
+                        <div class="stat-label">${stats.overall ? `CI: ${stats.overall.winrate_ci_lower}% - ${stats.overall.winrate_ci_upper}%` : 'All Games'}</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Recent Winrate</h3>
+                        <div class="stat-value" style="color: ${getWinrateColor(summary.recent_winrate)}">${summary.recent_winrate}%</div>
+                        <div class="stat-label">Last 20 Games</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Average KDA</h3>
+                        <div class="stat-value">${summary.avg_kda}</div>
+                        <div class="stat-label">Best: ${summary.best_kda}</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Average CS</h3>
+                        <div class="stat-value">${Math.round(summary.avg_cs)}</div>
+                        <div class="stat-label">Per Game</div>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Average Damage</h3>
+                        <div class="stat-value">${Math.round(summary.avg_damage).toLocaleString()}</div>
+                        <div class="stat-label">To Champions</div>
+                    </div>
+                </div>
+            `;
+
+            // Statistical Insights Section
+            if (stats.trend_analysis) {
+                const trend = stats.trend_analysis;
+                const improving = trend.improvement > 0;
+                const significanceIcon = trend.statistically_significant ? '✓' : '○';
+                const significanceText = trend.statistically_significant ? 
+                    'Statistically Significant' : 'Not Significant';
+                
+                html += `
+                <div class="chart-container" style="background: ${trend.statistically_significant ? 'rgba(68, 255, 136, 0.05)' : 'rgba(16, 29, 45, 0.9)'}; border-color: ${trend.statistically_significant ? '#44ff88' : '#1e3a5f'};">
+                    <h3 class="chart-title">📊 Statistical Performance Analysis</h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; padding: 10px;">
+                        <div style="text-align: center;">
+                            <div style="color: #a09b8c; font-size: 0.9em; margin-bottom: 5px;">Performance Trend</div>
+                            <div style="font-size: 2em; color: ${improving ? '#44ff88' : '#ff4444'};">
+                                ${improving ? '↗' : '↘'} ${Math.abs(trend.improvement)}%
+                            </div>
+                            <div style="color: #a09b8c; font-size: 0.8em;">
+                                ${trend.recent_games} recent vs ${trend.historical_games} historical
+                            </div>
+                        </div>
+                        <div style="text-align: center;">
+                            <div style="color: #a09b8c; font-size: 0.9em; margin-bottom: 5px;">Statistical Significance</div>
+                            <div style="font-size: 2em; color: ${trend.statistically_significant ? '#44ff88' : '#a09b8c'};">
+                                ${significanceIcon}
+                            </div>
+                            <div style="color: #a09b8c; font-size: 0.8em;">
+                                ${significanceText}<br>p-value: ${trend.p_value}
+                            </div>
+                        </div>
+                        <div style="text-align: center;">
+                            <div style="color: #a09b8c; font-size: 0.9em; margin-bottom: 5px;">Consistency Rating</div>
+                            <div style="font-size: 1.5em; color: #c89b3c;">
+                                ${stats.consistency ? stats.consistency.performance_rating : 'N/A'}
+                            </div>
+                            <div style="color: #a09b8c; font-size: 0.8em;">
+                                ${stats.consistency ? `KDA σ: ${stats.consistency.kda_std} | CS σ: ${stats.consistency.cs_std}` : ''}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                `;
+            }
+
+            // Playstyle Clustering Section
+            if (data.playstyle_clustering) {
+                const playstyle = data.playstyle_clustering;
+                html += `
+                <div class="chart-container" style="background: rgba(200, 155, 60, 0.05); border-color: #c89b3c;">
+                    <h3 class="chart-title">🎮 Playstyle Analysis (K-Means Clustering)</h3>
+                    <div style="text-align: center; margin-bottom: 25px;">
+                        <div style="font-size: 2.5em; color: #c89b3c; font-weight: bold; margin-bottom: 10px;">
+                            ${playstyle.dominant_playstyle}
+                        </div>
+                        <div style="color: #f0e6d2; font-size: 1.1em; margin-bottom: 20px;">
+                            ${playstyle.dominant_description}
+                        </div>
+                        <div style="color: #a09b8c; font-size: 0.9em;">
+                            Based on ${playstyle.total_games_analyzed} games analyzed
+                        </div>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 25px;">
+                        <div style="text-align: center; padding: 15px; background: rgba(16, 29, 45, 0.5); border-radius: 8px;">
+                            <div style="color: #ff6b6b; font-size: 1.8em;">⚔️</div>
+                            <div style="color: #a09b8c; font-size: 0.85em; margin: 5px 0;">Damage/Min</div>
+                            <div style="color: #f0e6d2; font-size: 1.2em; font-weight: bold;">
+                                ${Math.round(playstyle.dominant_characteristics.damage_per_min).toLocaleString()}
+                            </div>
+                        </div>
+                        <div style="text-align: center; padding: 15px; background: rgba(16, 29, 45, 0.5); border-radius: 8px;">
+                            <div style="color: #ffd700; font-size: 1.8em;">💰</div>
+                            <div style="color: #a09b8c; font-size: 0.85em; margin: 5px 0;">CS/Min</div>
+                            <div style="color: #f0e6d2; font-size: 1.2em; font-weight: bold;">
+                                ${playstyle.dominant_characteristics.cs_per_min.toFixed(1)}
+                            </div>
+                        </div>
+                        <div style="text-align: center; padding: 15px; background: rgba(16, 29, 45, 0.5); border-radius: 8px;">
+                            <div style="color: #44ff88; font-size: 1.8em;">👁️</div>
+                            <div style="color: #a09b8c; font-size: 0.85em; margin: 5px 0;">Vision/Min</div>
+                            <div style="color: #f0e6d2; font-size: 1.2em; font-weight: bold;">
+                                ${playstyle.dominant_characteristics.vision_per_min.toFixed(1)}
+                            </div>
+                        </div>
+                        <div style="text-align: center; padding: 15px; background: rgba(16, 29, 45, 0.5); border-radius: 8px;">
+                            <div style="color: #c89b3c; font-size: 1.8em;">📊</div>
+                            <div style="color: #a09b8c; font-size: 0.85em; margin: 5px 0;">Avg KDA</div>
+                            <div style="color: #f0e6d2; font-size: 1.2em; font-weight: bold;">
+                                ${playstyle.dominant_characteristics.avg_kda.toFixed(2)}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 25px;">
+                        <h4 style="color: #c89b3c; text-align: center; margin-bottom: 15px;">Playstyle Distribution</h4>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px;">
+                            ${playstyle.distribution.map(style => `
+                                <div style="background: rgba(16, 29, 45, 0.7); padding: 15px; border-radius: 8px; border: 2px solid ${style.playstyle === playstyle.dominant_playstyle ? '#c89b3c' : '#1e3a5f'};">
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                                        <span style="color: #f0e6d2; font-weight: bold;">${style.playstyle}</span>
+                                        <span style="color: #c89b3c; font-size: 1.2em; font-weight: bold;">${style.percentage.toFixed(1)}%</span>
+                                    </div>
+                                    <div style="background: rgba(30, 58, 95, 0.5); border-radius: 10px; height: 10px; overflow: hidden;">
+                                        <div style="background: linear-gradient(90deg, #c89b3c, #f0c85a); height: 100%; width: ${style.percentage}%; transition: width 0.5s;"></div>
+                                    </div>
+                                    <div style="color: #a09b8c; font-size: 0.85em; margin-top: 8px;">
+                                        ${style.count} games
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+                `;
+            }
+
+            html += `
+                <div class="chart-container">
+                    <h3 class="chart-title">Win Rate Trend (7-Game & 14-Game Moving Average)</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="winrateChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3 class="chart-title">KDA Trend (7-Game & 14-Game Moving Average)</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="kdaChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3 class="chart-title">CS & Damage Performance</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="csChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3 class="chart-title">Champion Performance Comparison (Top 10 Most Played)</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="championBarChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3 class="chart-title">Role Performance Comparison</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="roleBarChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3 class="chart-title">Performance Consistency by Champion</h3>
+                    <div class="chart-wrapper">
+                        <canvas id="consistencyChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3 class="chart-title">Performance by Role</h3>
+                    <div class="role-stats">
+            `;
+
+            // Role performance cards - display in specific order
+            const roleIcons = { TOP: '⚔️', JUNGLE: '🌲', MIDDLE: '⭐', BOTTOM: '🏹', SUPPORT: '🛡️' };
+            const roleNames = { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'Bot', SUPPORT: 'Support' };
+            const roleOrder = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'SUPPORT'];
+            
+            for (const role of roleOrder) {
+                if (role_performance[role]) {
+                    const roleStats = role_performance[role];
+                    const roleVariance = stats.role_variance && stats.role_variance[role];
+                    
+                    html += `
+                        <div class="role-card">
+                            <h4>${roleIcons[role] || ''} ${roleNames[role]}</h4>
+                            <div class="role-stat">
+                                <span class="role-stat-label">Games:</span>
+                                <span class="role-stat-value">${roleStats.games}</span>
+                            </div>
+                            <div class="role-stat">
+                                <span class="role-stat-label">Win Rate:</span>
+                                <span class="role-stat-value" style="color: ${getWinrateColor(roleStats.winrate)}">${roleStats.winrate}%</span>
+                            </div>
+                            ${roleVariance ? `
+                            <div class="role-stat" style="font-size: 0.85em; color: #a09b8c;">
+                                <span class="role-stat-label">95% CI:</span>
+                                <span class="role-stat-value">${roleVariance.winrate_ci_lower}% - ${roleVariance.winrate_ci_upper}%</span>
+                            </div>
+                            ` : ''}
+                            <div class="role-stat">
+                                <span class="role-stat-label">Avg KDA:</span>
+                                <span class="role-stat-value">${roleStats.avg_kda}</span>
+                            </div>
+                            ${roleVariance ? `
+                            <div class="role-stat" style="font-size: 0.85em;">
+                                <span class="role-stat-label">Consistency:</span>
+                                <span class="role-stat-value">${roleVariance.kda_consistency}%</span>
+                            </div>
+                            ` : ''}
+                            <div class="role-stat">
+                                <span class="role-stat-label">Avg CS:</span>
+                                <span class="role-stat-value">${Math.round(roleStats.avg_cs)}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            html += `
+                    </div>
+                </div>
+                <div style="text-align: center; color: #a09b8c; margin-top: 20px;">
+                    Loaded in ${elapsed}s | ${timeline.length} matches analyzed
+                </div>
+            `;
+
+            resultsDiv.innerHTML = html;
+
+            // Create charts
+            createWinrateChart(timeline);
+            createKDAChart(timeline);
+            createCSChart(timeline);
+            createChampionBarChart(data.champion_stats || []);
+            createRoleBarChart(role_performance);
+            createConsistencyChart(data.champion_stats || []);
+        }
+
+        function createWinrateChart(timeline) {
+            const ctx = document.getElementById('winrateChart').getContext('2d');
+            const labels = timeline.map((_, i) => `Game ${i + 1}`);
+            
+            charts.winrate = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: '7-Game Moving Avg',
+                            data: timeline.map(d => d.winrate_7game),
+                            borderColor: '#c89b3c',
+                            backgroundColor: 'rgba(200, 155, 60, 0.1)',
+                            borderWidth: 3,
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: '14-Game Moving Avg',
+                            data: timeline.map(d => d.winrate_14game),
+                            borderColor: '#5b9bd5',
+                            backgroundColor: 'rgba(91, 155, 213, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#f0e6d2' }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                afterLabel: function(context) {
+                                    const game = timeline[context.dataIndex];
+                                    return [
+                                        `Champion: ${game.champion}`,
+                                        `Role: ${game.role}`,
+                                        `Result: ${game.win ? 'WIN' : 'LOSS'}`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { 
+                                color: '#f0e6d2',
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        },
+                        x: {
+                            ticks: { 
+                                color: '#f0e6d2',
+                                maxTicksLimit: 20
+                            },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createKDAChart(timeline) {
+            const ctx = document.getElementById('kdaChart').getContext('2d');
+            const labels = timeline.map((_, i) => `Game ${i + 1}`);
+            
+            charts.kda = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'KDA (Per Game)',
+                            data: timeline.map(d => d.kda),
+                            borderColor: 'rgba(200, 155, 60, 0.3)',
+                            backgroundColor: 'rgba(200, 155, 60, 0.05)',
+                            borderWidth: 1,
+                            pointRadius: 3,
+                            tension: 0
+                        },
+                        {
+                            label: '7-Game Moving Avg',
+                            data: timeline.map(d => d.kda_7game),
+                            borderColor: '#c89b3c',
+                            borderWidth: 3,
+                            tension: 0.4,
+                            fill: false,
+                            pointRadius: 0
+                        },
+                        {
+                            label: '14-Game Moving Avg',
+                            data: timeline.map(d => d.kda_14game),
+                            borderColor: '#5b9bd5',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: false,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#f0e6d2' }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { color: '#f0e6d2' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        },
+                        x: {
+                            ticks: { 
+                                color: '#f0e6d2',
+                                maxTicksLimit: 20
+                            },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createCSChart(timeline) {
+            const ctx = document.getElementById('csChart').getContext('2d');
+            const labels = timeline.map((_, i) => `Game ${i + 1}`);
+            
+            charts.cs = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'CS (7-Game Avg)',
+                            data: timeline.map(d => d.cs_7game),
+                            borderColor: '#70ad47',
+                            backgroundColor: 'rgba(112, 173, 71, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Damage (7-Game Avg)',
+                            data: timeline.map(d => d.damage_7game),
+                            borderColor: '#ed7d31',
+                            backgroundColor: 'rgba(237, 125, 49, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            labels: { color: '#f0e6d2' }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'CS',
+                                color: '#70ad47'
+                            },
+                            ticks: { color: '#f0e6d2' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: {
+                                display: true,
+                                text: 'Damage',
+                                color: '#ed7d31'
+                            },
+                            ticks: { color: '#f0e6d2' },
+                            grid: { drawOnChartArea: false }
+                        },
+                        x: {
+                            ticks: { 
+                                color: '#f0e6d2',
+                                maxTicksLimit: 20
+                            },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createChampionBarChart(championStats) {
+            const ctx = document.getElementById('championBarChart').getContext('2d');
+            
+            // Sort by winrate for display
+            const sortedChamps = [...championStats].sort((a, b) => b.winrate - a.winrate);
+            
+            charts.championBar = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: sortedChamps.map(c => c.champion),
+                    datasets: [
+                        {
+                            label: 'Win Rate (%)',
+                            data: sortedChamps.map(c => c.winrate),
+                            backgroundColor: sortedChamps.map(c => {
+                                const alpha = 0.7;
+                                if (c.winrate >= 60) return `rgba(68, 255, 136, ${alpha})`;
+                                if (c.winrate >= 50) return `rgba(204, 170, 51, ${alpha})`;
+                                return `rgba(255, 68, 68, ${alpha})`;
+                            }),
+                            borderColor: sortedChamps.map(c => {
+                                if (c.winrate >= 60) return '#44ff88';
+                                if (c.winrate >= 50) return '#ccaa33';
+                                return '#ff4444';
+                            }),
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                afterLabel: function(context) {
+                                    const champ = sortedChamps[context.dataIndex];
+                                    return [
+                                        `Games: ${champ.games} (${champ.wins}W-${champ.games - champ.wins}L)`,
+                                        `Avg KDA: ${champ.avg_kda}`,
+                                        `Avg CS: ${champ.avg_cs}`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: { 
+                                color: '#f0e6d2',
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        },
+                        x: {
+                            ticks: { color: '#f0e6d2' },
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createRoleBarChart(rolePerformance) {
+            const ctx = document.getElementById('roleBarChart').getContext('2d');
+            const roleOrder = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'SUPPORT'];
+            const roleNames = { TOP: 'Top', JUNGLE: 'Jungle', MIDDLE: 'Mid', BOTTOM: 'Bot', SUPPORT: 'Support' };
+            
+            const roles = roleOrder.filter(r => rolePerformance[r]);
+            const data = roles.map(r => rolePerformance[r]);
+            
+            charts.roleBar = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: roles.map(r => roleNames[r]),
+                    datasets: [
+                        {
+                            label: 'Win Rate',
+                            data: data.map(d => d.winrate),
+                            backgroundColor: data.map(d => d.winrate >= 50 ? 'rgba(68, 255, 136, 0.7)' : 'rgba(255, 107, 107, 0.7)'),
+                            borderColor: data.map(d => d.winrate >= 50 ? '#44ff88' : '#ff6b6b'),
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(16, 29, 45, 0.95)',
+                            titleColor: '#c89b3c',
+                            bodyColor: '#f0e6d2',
+                            borderColor: '#c89b3c',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: false,
+                            callbacks: {
+                                title: function(context) {
+                                    return roles.map(r => roleNames[r])[context[0].dataIndex];
+                                },
+                                label: function(context) {
+                                    const role = data[context.dataIndex];
+                                    return [
+                                        `Win Rate: ${role.winrate}%`,
+                                        `Games Played: ${role.games}`,
+                                        `Average KDA: ${role.avg_kda}`,
+                                        `Avg CS: ${Math.round(role.avg_cs)}`,
+                                        `Avg Damage: ${Math.round(role.avg_damage).toLocaleString()}`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'Win Rate (%)',
+                                color: '#c89b3c',
+                                font: { size: 14, weight: 'bold' }
+                            },
+                            ticks: { 
+                                color: '#f0e6d2',
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        },
+                        x: {
+                            ticks: { 
+                                color: '#f0e6d2',
+                                font: { size: 13, weight: 'bold' }
+                            },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function createConsistencyChart(championStats) {
+            const ctx = document.getElementById('consistencyChart').getContext('2d');
+            
+            // Filter champions with enough games and sort by games played
+            const consistentChamps = championStats.filter(c => c.games >= 3).slice(0, 8);
+            
+            charts.consistency = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: consistentChamps.map((champ, i) => {
+                        const colors = ['#c89b3c', '#5b9bd5', '#70ad47', '#ed7d31', '#9966cc', '#4bacc6', '#f79646', '#c0504d'];
+                        return {
+                            label: champ.champion,
+                            data: [{
+                                x: champ.avg_kda,
+                                y: champ.kda_std,
+                                r: Math.sqrt(champ.games) * 3  // Bubble size based on games played
+                            }],
+                            backgroundColor: colors[i % colors.length] + '66',
+                            borderColor: colors[i % colors.length],
+                            borderWidth: 2
+                        };
+                    })
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#f0e6d2' }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const champ = consistentChamps[context.datasetIndex];
+                                    return [
+                                        `${champ.champion}`,
+                                        `Avg KDA: ${champ.avg_kda}`,
+                                        `KDA Std Dev: ${champ.kda_std}`,
+                                        `Games: ${champ.games}`,
+                                        `Win Rate: ${champ.winrate}%`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Average KDA (Higher = Better)',
+                                color: '#f0e6d2'
+                            },
+                            ticks: { color: '#f0e6d2' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: 'KDA Standard Deviation (Lower = More Consistent)',
+                                color: '#f0e6d2'
+                            },
+                            ticks: { color: '#f0e6d2' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function getWinrateColor(wr) {
+            if (wr >= 70) return '#44ff88';
+            if (wr >= 60) return '#88dd44';
+            if (wr >= 50) return '#ccaa33';
+            if (wr >= 40) return '#ff9944';
+            return '#ff4444';
+        }
+
+        async function exportCSV() {
+            const btn = document.getElementById('exportCsvBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Exporting...';
+
+            try {
+                const response = await fetch(`${API_BASE}/api/user/export-csv`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        summoner_name: currentSummoner.name, 
+                        tag: currentSummoner.tag,
+                        ranked_only: currentSummoner.rankedOnly
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Export failed');
+                }
+
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${currentSummoner.name}_${currentSummoner.tag}_match_data.csv`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                btn.textContent = '✓ Exported!';
+                setTimeout(() => {
+                    btn.textContent = '📊 Export to CSV (Excel)';
+                    btn.disabled = false;
+                }, 2000);
+            } catch (error) {
+                btn.textContent = '❌ Export Failed';
+                setTimeout(() => {
+                    btn.textContent = '📊 Export to CSV (Excel)';
+                    btn.disabled = false;
+                }, 2000);
+            }
+        }
+
+        async function exportJSON() {
+            const btn = document.getElementById('exportJsonBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Exporting...';
+
+            try {
+                const response = await fetch(`${API_BASE}/api/user/export-json`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        summoner_name: currentSummoner.name, 
+                        tag: currentSummoner.tag,
+                        ranked_only: currentSummoner.rankedOnly
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Export failed');
+                }
+
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${currentSummoner.name}_${currentSummoner.tag}_analysis.json`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+
+                btn.textContent = '✓ Exported!';
+                setTimeout(() => {
+                    btn.textContent = '📁 Export to JSON (Tableau)';
+                    btn.disabled = false;
+                }, 2000);
+            } catch (error) {
+                btn.textContent = '❌ Export Failed';
+                setTimeout(() => {
+                    btn.textContent = '📁 Export to JSON (Tableau)';
+                    btn.disabled = false;
+                }, 2000);
+            }
+        }
+    </script>
+</body>
+</html>
