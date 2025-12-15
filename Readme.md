@@ -1,191 +1,210 @@
-# League of Legends Stats & Recommendations API
+# League of Legends Advanced Analytics Dashboard
 
-A Flask API that provides personalized champion recommendations based on your match history using the Riot Games API.
+A comprehensive analytics platform for League of Legends players featuring machine learning-powered playstyle classification, statistical analysis, and interactive data visualizations.
 
-## Features
+## 🎯 Features
 
-- 🎮 Real-time champion recommendations by role
-- 📊 Detailed stats: Winrate, KDA, CS, Damage, Vision Score
-- ⚡ Fast performance with caching (1-2s first request, <50ms cached)
-- 🔄 Fetches live data from any summoner
-- 🌐 REST API with CORS support
+### Core Analytics
+- **Time-Series Performance Tracking** - 7 & 14-game moving averages for winrate and KDA trends
+- **Statistical Analysis Module** - Wilson score confidence intervals, two-proportion z-tests, variance analysis
+- **Champion & Role Performance** - Comparative analytics across all champions and positions
+- **Consistency Metrics** - Standard deviation analysis for performance reliability
 
-## Screenshots
+### Machine Learning
+- **Playstyle Clustering (K-Means)** - Automatic classification into 4 playstyles:
+  - Aggressive (high damage/kill participation)
+  - Farming-Focused (CS priority)
+  - Vision-Control (map control emphasis)
+  - Team-Fighter (balanced teamplay)
 
-*(Optional: Add screenshots of your test pages)*
+### Data Export
+- **CSV Export** - Excel-compatible match data with all statistics
+- **JSON Export** - Complete analysis including trends, statistics, and raw match data for Tableau/Power BI
 
-## Installation
+### Visualizations
+- 6 interactive Chart.js visualizations
+- Real-time data updates with 10-minute caching
+- Color-coded performance indicators
 
-### Prerequisites
+## 🛠️ Tech Stack
 
-- Python 3.8 or higher
-- A Riot Games Developer API key
+**Backend:**
+- Python 3.11
+- Flask 3.1.2 (REST API)
+- scikit-learn 1.6.1 (K-means clustering)
+- scipy 1.15.2 (statistical analysis)
+- pandas 2.3.3 (time-series analysis)
+- numpy 2.3.5 (numerical operations)
 
-### Setup
+**Frontend:**
+- Vanilla JavaScript
+- Chart.js 4.4.0 (visualizations)
+- HTML5/CSS3
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/yourusername/lol-stats-api.git
-   cd lol-stats-api
-   ```
+**API:**
+- Riot Games API (Match-V5, Summoner-V4, Account-V1)
 
-2. **Create virtual environment**
-   ```bash
-   python -m venv .venv
-   .venv\Scripts\activate  # Windows
-   # or
-   source .venv/bin/activate  # Mac/Linux
-   ```
+## 📋 Prerequisites
 
-3. **Install dependencies**
-   ```bash
-   pip install -r requirements.txt
-   ```
+- Python 3.11 or higher
+- Riot Games Developer API Key
+- Modern web browser (Chrome, Firefox, Edge)
 
-4. **Get your Riot API key**
-   - Go to https://developer.riotgames.com/
-   - Sign in with your Riot account
-   - Create a new app and copy your API key
+## 🚀 Installation
 
-5. **Configure environment variables**
-   ```bash
-   # Copy the example file
-   cp .env.example .env
-   
-   # Edit .env and add your API key
-   RIOT_API_KEY=your_actual_api_key_here
-   ```
+### 1. Clone the Repository
+```bash
+git clone https://github.com/NicholasmooreWU/lol-insights.git
+cd lol-insights
+```
 
-## Usage
+### 2. Create Virtual Environment
+```bash
+python -m venv .venv
 
-### Start the API Server
+# Windows
+.venv\\Scripts\\activate
 
+# Mac/Linux
+source .venv/bin/activate
+```
+
+### 3. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Get Riot API Key
+1. Visit [Riot Developer Portal](https://developer.riotgames.com/)
+2. Sign in with your Riot account
+3. Create a new application
+4. Copy your API key
+
+### 5. Configure Environment
+Create a `.env` file in the project root:
+```env
+RIOT_API_KEY=your_api_key_here
+```
+
+### 6. Run the Server
 ```bash
 python api/app.py
 ```
 
-The server will start at `http://localhost:5000`
+Server will start on `http://localhost:5000`
 
-### API Endpoints
+### 7. Open Dashboard
+Open `analytics_dashboard.html` in your browser
 
-#### Health Check
-```bash
-GET /health
-```
+## 📊 Usage
 
-#### Get Champion List
-```bash
-GET /api/champions
-```
+1. Enter summoner name and tag (e.g., `Faker#KR1`)
+2. Select "Ranked Only" for competitive matches or leave unchecked for all modes
+3. Click "Analyze Performance"
+4. View comprehensive analytics dashboard
+5. Export data using CSV or JSON buttons
 
-#### Get Champion Metadata
-```bash
-GET /api/champ_meta
-```
+## 🔧 API Endpoints
 
-#### Get User Recommendations
-```bash
-POST /api/user/recommendations
+### Performance Trends
+```http
+POST /api/user/performance-trends
 Content-Type: application/json
 
 {
-  "summoner_name": "YourName",
-  "tag": "NA1"
+  "summoner_name": "PlayerName",
+  "tag": "NA1",
+  "ranked_only": true
 }
 ```
 
-### Test Pages
+**Response includes:**
+- Timeline data (moving averages)
+- Summary statistics
+- Role performance breakdown
+- Champion statistics
+- Statistical analysis (confidence intervals, significance tests)
+- Playstyle clustering results
 
-Open these HTML files in your browser:
+### Export to CSV
+```http
+POST /api/user/export-csv
+```
 
-- `test_api.html` - Basic recommendation viewer
-- `test_full_api.html` - Complete API test suite
-- `live_overlay.html` - Lightweight overlay for in-game use
+### Export to JSON
+```http
+POST /api/user/export-json
+```
 
-## Project Structure
+## 🎓 Machine Learning Implementation
+
+### K-Means Clustering
+The playstyle classification uses 5 normalized features:
+- Damage per minute
+- CS per minute  
+- Vision score per minute
+- KDA ratio
+- Kill participation rate
+
+Algorithm: `KMeans(n_clusters=4, random_state=42, n_init=10)`
+
+Features are standardized using `StandardScaler` before clustering.
+
+## 📈 Performance Optimizations
+
+- **Connection Pooling** - Persistent HTTP session for API calls
+- **Smart Caching** - 10-minute TTL with separate keys for ranked/all modes
+- **Parallel Processing** - 10 concurrent workers for match fetching
+- **Retry Logic** - Up to 3 retries for failed requests
+- **Rate Limit Handling** - Automatic retry with backoff
+
+**Typical Performance:**
+- First request: 1-2 minutes (100+ matches with full analysis)
+- Cached request: <50ms
+- Export operations: Instant (uses cached data)
+
+## 📁 Project Structure
 
 ```
-lol-stats-api/
+lol-insights/
 ├── api/
-│   └── app.py              # Main Flask API server
-├── scripts/
-│   ├── utils.py            # Utility functions
-│   ├── fetch_matches.py    # Match data fetching
-│   └── analyze_stats.py    # Statistical analysis
+│   └── app.py                 # Flask API server
 ├── data/
-│   ├── champions.json      # Champion ID mapping
-│   └── champ_meta.json     # Champion metadata
-├── test_api.html           # Basic test page
-├── test_full_api.html      # Full test suite
-├── live_overlay.html       # In-game overlay
-├── requirements.txt        # Python dependencies
-├── .env.example            # Environment variables template
-├── .gitignore             # Git ignore rules
-└── README.md              # This file
+│   ├── champions.json         # Champion ID mappings
+│   └── raw_matches/          # Cached match data
+├── scripts/
+│   ├── __init__.py
+│   └── utils.py              # Environment utilities
+├── analytics_dashboard.html  # Main dashboard UI
+├── requirements.txt          # Python dependencies
+├── .env                      # API key (not in repo)
+├── .gitignore
+├── LICENSE
+└── README.md
 ```
 
-## Performance
+## 🔒 Security Notes
 
-- **First request**: ~1-2 seconds (fetches 5 recent ranked matches)
-- **Cached requests**: <50ms (10-minute cache)
-- **Parallel processing**: 20 concurrent workers
-- **Connection pooling**: Persistent HTTP sessions
+- Never commit your `.env` file or API key
+- Riot API keys are rate-limited (20 requests/second, 100 requests/2 minutes)
+- Production keys available through Riot's production application process
 
-## API Rate Limits
+## 📝 License
 
-- **Development Key**: 20 requests/second, 100 requests/2 minutes
-- **Personal Key**: Same as development
-- **Production Key**: Apply at https://developer.riotgames.com/
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-The API automatically caches results for 10 minutes to minimize API calls.
+## 🙏 Acknowledgments
 
-## Technologies Used
+- [Riot Games API](https://developer.riotgames.com/) for providing comprehensive League of Legends data
+- [Chart.js](https://www.chartjs.org/) for beautiful, responsive charts
+- [scikit-learn](https://scikit-learn.org/) for machine learning capabilities
 
-- **Flask** - Web framework
-- **Requests** - HTTP client
-- **Flask-CORS** - Cross-origin support
-- **Pandas** - Data analysis (optional)
-- **ThreadPoolExecutor** - Concurrent API requests
+## ⚠️ Disclaimer
 
-## Legal Notice
+This project is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of Riot Games, Inc.
 
-This project uses the Riot Games API but is **not endorsed or sponsored by Riot Games**.
+## 👤 Author
 
-"League of Legends" and all related marks are trademarks of Riot Games, Inc.
+**Nicholas Moore**
 
-This is a **personal project** for educational purposes. Not for commercial use.
-
-## License
-
-MIT License - See LICENSE file for details
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-## Support
-
-If you encounter any issues:
-1. Make sure your API key is valid
-2. Check that the server is running
-3. Verify your summoner name and tag are correct
-4. Check the Riot API status: https://status.riotgames.com/
-
-## Roadmap
-
-- [ ] Add more game modes (ARAM, Ranked Flex, etc.)
-- [ ] Champion-specific builds and runes
-- [ ] Match history visualization
-- [ ] Comparison between summoners
-- [ ] Desktop overlay application (Electron)
-- [ ] Mobile app version
-
-## Author
-
-Your Name - [Your GitHub Profile](https://github.com/yourusername)
-
-## Acknowledgments
-
-- Riot Games for the API
-- League of Legends community
-- Flask documentation and community
+Project Link: [https://github.com/NicholasmooreWU/lol-insights](https://github.com/NicholasmooreWU/lol-insights)
