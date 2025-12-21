@@ -33,6 +33,9 @@ API_KEY = os.getenv('RIOT_API_KEY')
 if not API_KEY:
     raise ValueError("RIOT_API_KEY environment variable not set. Get your key from https://developer.riotgames.com/")
 
+print(f"DEBUG: API Key loaded: {API_KEY[:20]}..." if API_KEY else "DEBUG: No API Key!")
+sys.stdout.flush()
+
 REGION_ROUTING = "americas"
 
 # Load champion mapping
@@ -75,15 +78,18 @@ def get_puuid(summoner_name_tag):
     cache_key = summoner_name_tag.lower()
     if cache_key in puuid_cache:
         print(f"    PUUID cache hit for {summoner_name_tag}")
+        sys.stdout.flush()
         return puuid_cache[cache_key]
     
     parts = summoner_name_tag.split('#')
     if len(parts) != 2:
         print(f"    ERROR: Invalid format '{summoner_name_tag}' (expected Name#TAG)")
+        sys.stdout.flush()
         return None
     
     name, tag = parts
     print(f"    Looking up: name='{name}', tag='{tag}'")
+    sys.stdout.flush()
     url = f"https://{REGION_ROUTING}.api.riotgames.com/riot/account/v1/accounts/by-riot-id/{name}/{tag}"
     
     # Retry logic for rate limits
@@ -91,6 +97,7 @@ def get_puuid(summoner_name_tag):
         try:
             r = session.get(url, timeout=5)
             print(f"    Response: Status {r.status_code}")
+            sys.stdout.flush()
             
             if r.status_code == 200:
                 puuid = r.json()['puuid']
@@ -99,12 +106,15 @@ def get_puuid(summoner_name_tag):
             elif r.status_code == 429:
                 retry_after = int(r.headers.get('Retry-After', 2))
                 print(f"    Rate limit hit, waiting {retry_after}s... (attempt {attempt + 1}/3)")
+                sys.stdout.flush()
                 time.sleep(retry_after)
             else:
                 print(f"    Response body: {r.text[:200]}")
+                sys.stdout.flush()
                 return None
         except Exception as e:
             print(f"    Exception: {e}")
+            sys.stdout.flush()
             if attempt < 2:
                 time.sleep(1)
     
@@ -619,16 +629,17 @@ def get_user_recommendations():
     summoner_name = data.get('summoner_name')
     tag = data.get('tag')
     ranked_only = data.get('ranked_only', False)  # Default to all games
+    target_count = data.get('count', 20)  # Number of matches user wants to analyze
     
     print(f"\n{'='*60}")
-    print(f"📊 REQUEST: {summoner_name}#{tag} | Ranked Only: {ranked_only}")
+    print(f"📊 REQUEST: {summoner_name}#{tag} | Ranked Only: {ranked_only} | Target: {target_count} matches")
     print(f"{'='*60}")
     
     if not summoner_name or not tag:
         return jsonify({"error": "summoner_name and tag are required"}), 400
     
-    # Check cache FIRST - include ranked_only in cache key!
-    cache_key = f"{summoner_name}#{tag}:ranked={ranked_only}".lower()
+    # Check cache FIRST - include ranked_only and count in cache key!
+    cache_key = f"{summoner_name}#{tag}:ranked={ranked_only}:count={target_count}".lower()
     print(f"  Cache key: {cache_key}")
     cached = rec_cache.get(cache_key)
     if cached:
@@ -644,8 +655,9 @@ def get_user_recommendations():
     if not puuid:
         return jsonify({"error": f"Summoner {summoner_name}#{tag} not found"}), 404
     
-    # Get last 100 matches (ranked or all)
-    match_ids = get_match_ids(puuid, count=100, ranked_only=ranked_only)
+    # Fetch enough match IDs (get more than needed to ensure we get target_count eligible matches)
+    fetch_count = min(target_count * 2, 200)  # Fetch up to 2x target or 200 max
+    match_ids = get_match_ids(puuid, count=fetch_count, ranked_only=ranked_only)
     if not match_ids:
         game_type = "ranked matches" if ranked_only else "matches"
         return jsonify({"error": f"No {game_type} found"}), 404
@@ -653,8 +665,8 @@ def get_user_recommendations():
     game_mode = "ranked" if ranked_only else "all modes"
     print(f"  → Found {len(match_ids)} matches ({game_mode})")
     
-    # Fetch in parallel with 10 workers, stop after getting 100 eligible matches
-    all_data = fetch_matches_parallel(match_ids, puuid, max_workers=10, target_count=100)
+    # Fetch in parallel with 10 workers, stop after getting target_count eligible matches
+    all_data = fetch_matches_parallel(match_ids, puuid, max_workers=10, target_count=target_count)
     
     if not all_data:
         return jsonify({"error": "Could not process matches"}), 500
@@ -804,16 +816,17 @@ def get_performance_trends():
     summoner_name = data.get('summoner_name')
     tag = data.get('tag')
     ranked_only = data.get('ranked_only', False)
+    target_count = data.get('count', 20)  # Number of matches user wants to analyze
     
     print(f"\n{'='*60}")
-    print(f"📈 TRENDS REQUEST: {summoner_name}#{tag} | Ranked Only: {ranked_only}")
+    print(f"📈 TRENDS REQUEST: {summoner_name}#{tag} | Ranked Only: {ranked_only} | Target: {target_count} matches")
     print(f"{'='*60}")
     
     if not summoner_name or not tag:
         return jsonify({"error": "summoner_name and tag are required"}), 400
     
     # Check cache
-    cache_key = f"{summoner_name}#{tag}:trends:ranked={ranked_only}".lower()
+    cache_key = f"{summoner_name}#{tag}:trends:ranked={ranked_only}:count={target_count}".lower()
     cached = rec_cache.get(cache_key)
     if cached:
         elapsed = (time.time() - start_time) * 1000
@@ -828,12 +841,13 @@ def get_performance_trends():
         return jsonify({"error": f"Summoner {summoner_name}#{tag} not found"}), 404
     
     # Get matches
-    match_ids = get_match_ids(puuid, count=100, ranked_only=ranked_only)
+    fetch_count = min(target_count * 2, 200)  # Fetch up to 2x target or 200 max
+    match_ids = get_match_ids(puuid, count=fetch_count, ranked_only=ranked_only)
     if not match_ids:
         return jsonify({"error": "No matches found"}), 404
     
     # Fetch match data
-    all_data = fetch_matches_parallel(match_ids, puuid, max_workers=10, target_count=100, ranked_only=ranked_only)
+    all_data = fetch_matches_parallel(match_ids, puuid, max_workers=10, target_count=target_count, ranked_only=ranked_only)
     
     if not all_data:
         return jsonify({"error": "Could not process matches"}), 500
@@ -995,5 +1009,6 @@ if __name__ == '__main__':
     print("  • First request: ~5-8 seconds")
     print("  • Cached requests: <50ms")
     print("="*60 + "\n")
+    sys.stdout.flush()
     
-    app.run(host='0.0.0.0', port=5000, debug=False)  # debug=False is faster
+    app.run(host='0.0.0.0', port=5000, debug=True)  # Enable debug to see logs
